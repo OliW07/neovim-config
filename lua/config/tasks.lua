@@ -187,7 +187,9 @@ function M.format_project()
   if not root then
     return vim.notify('Open a file or directory in a Git project first', vim.log.levels.WARN)
   end
-  if vim.fn.executable 'rg' ~= 1 or vim.fn.executable 'clang-format' ~= 1 then
+  local clang = require 'config.clang_format'
+  local formatter = clang.command()
+  if vim.fn.executable 'rg' ~= 1 or vim.fn.executable(formatter) ~= 1 then
     return vim.notify('Project formatting requires rg and clang-format', vim.log.levels.ERROR)
   end
   local dirs = {}
@@ -210,21 +212,30 @@ function M.format_project()
         return vim.notify(result.stderr, vim.log.levels.ERROR)
       end
       local files = vim.split(result.stdout, '\0', { trimempty = true, plain = true })
-      -- Batches avoid OS argument-size limits on large projects.
+      -- Batch files with the same style without exceeding OS argument limits.
       local index = 1
       local function next_batch()
         if index > #files then
           vim.cmd 'checktime'
           return
         end
-        local args = { 'clang-format', '-i', '--' }
+        local args = { formatter, '-i' }
+        local style
         for _ = 1, 100 do
           if not files[index] then
             break
           end
           local file = vim.fs.joinpath(root, files[index])
           local buf = vim.fn.bufnr(file)
-          if buf ~= -1 and vim.api.nvim_buf_get_name(buf) == file and vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].modified then
+          local loaded = buf ~= -1 and vim.api.nvim_buf_get_name(buf) == file and vim.api.nvim_buf_is_loaded(buf)
+          local file_style = clang.style_arg(file, loaded and buf or nil)
+          if not style then
+            style = file_style
+            vim.list_extend(args, { style, '--' })
+          elseif style ~= file_style then
+            break
+          end
+          if loaded and vim.bo[buf].modified then
             vim.api.nvim_buf_call(buf, vim.cmd.update)
           end
           args[#args + 1] = files[index]

@@ -31,7 +31,7 @@ return {
       {
         '<leader>cf',
         function()
-          require('conform').format { async = true, lsp_format = 'fallback' }
+          require('conform').format { async = true }
         end,
         mode = '',
         desc = 'Format buffer',
@@ -39,16 +39,27 @@ return {
     },
     opts = function()
       local js = require('config.projects').formatters
+      local clang = require 'config.clang_format'
+      local c_family = { 'clang-format', lsp_format = 'never' }
       return {
+        default_format_opts = { lsp_format = 'fallback' },
         format_on_save = function(bufnr)
           if not require('config.buffer').editable(bufnr) then
             return
           end
-          return { timeout_ms = 500, lsp_format = 'fallback', quiet = true }
+          return { timeout_ms = 500, quiet = true }
         end,
+        formatters = {
+          ['clang-format'] = {
+            command = clang.command,
+            prepend_args = function(_, ctx)
+              return { clang.style_arg(ctx.filename, ctx.buf) }
+            end,
+          },
+        },
         formatters_by_ft = {
-          c = { name = 'clangd' },
-          cpp = { name = 'clangd' },
+          c = c_family,
+          cpp = c_family,
           lua = { 'stylua' },
           python = { 'ruff_format' },
           javascript = js,

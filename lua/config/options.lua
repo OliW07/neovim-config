@@ -10,8 +10,8 @@ vim.opt.clipboard = 'unnamedplus'
 
 vim.o.breakindent = true
 vim.o.foldlevel = 0
--- Default indent is 4 spaces. Per-buffer values come from .editorconfig
--- (built in) and guess-indent when the file/project already uses 2 spaces.
+-- Default indent is 4 spaces. EditorConfig can override buffer settings.
+-- GuessIndent can also adjust other filetypes based on existing content.
 vim.o.tabstop = 4
 vim.o.shiftwidth = 4
 vim.o.expandtab = true
