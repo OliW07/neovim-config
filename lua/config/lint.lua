@@ -47,6 +47,12 @@ function M.setup()
         if file == '' then
           return
         end
+        if ft == 'c' or ft == 'cpp' then
+          local path = vim.uv.fs_realpath(file) or file
+          if path:match('/SDKs/MacOSX[%d.]*%.sdk/') then
+            return
+          end
+        end
         local root = vim.fs.root(file, { 'selene.toml', '.git' }) or vim.fs.dirname(file)
         if ft == 'lua' and not vim.fs.root(file, 'selene.toml') then
           return

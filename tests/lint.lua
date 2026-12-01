@@ -54,6 +54,7 @@ end))
 assert(calls[2].cwd == root .. '/package' and calls[2].names[1] == 'staticcheck')
 assert(package.loaded.lint.linters.staticcheck.append_fname == false)
 vim.bo[buf].filetype = 'cpp'
+vim.api.nvim_buf_set_name(buf, root .. '/package/main.cpp')
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'unsaved C++' })
 fire 'InsertLeave'
 vim.wait(250, function()
@@ -64,6 +65,14 @@ fire 'BufWritePost'
 assert(vim.wait(500, function()
   return #calls == 3
 end))
+assert(calls[3].names[1] == 'cppcheck')
+vim.api.nvim_buf_set_name(buf, root .. '/SDKs/MacOSX26.5.sdk/usr/include/c++/v1/__functional/hash.h')
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '// SDK header' })
+fire 'BufReadPost'
+vim.wait(250, function()
+  return false
+end)
+assert(#calls == 3, 'Cppcheck must skip macOS SDK headers')
 vim.fn.delete(root, 'rf')
-print 'PASS debounced lint, unchanged buffers, scratch exclusion, Go package cwd and save-only checks'
+print 'PASS debounced lint, unchanged buffers, scratch and SDK exclusions, Go package cwd and save-only checks'
 vim.cmd 'qa!'
