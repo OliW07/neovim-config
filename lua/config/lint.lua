@@ -29,6 +29,10 @@ function M.setup()
       if (ft == 'c' or ft == 'cpp') and event.event == 'InsertLeave' then
         return
       end
+      -- ShellCheck reads existing files from disk, not the unsaved buffer.
+      if (ft == 'sh' or ft == 'bash') and (event.event == 'InsertLeave' or vim.bo[buf].modified) then
+        return
+      end
       local names = lint.linters_by_ft[ft]
       if not names or #names == 0 then
         return

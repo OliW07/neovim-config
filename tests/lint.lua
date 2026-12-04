@@ -1,7 +1,7 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 local calls = {}
 package.loaded.lint = {
-  linters = { cppcheck = { cmd = 'sh', args = {} }, staticcheck = { cmd = 'sh' }, ruff = { cmd = 'sh' } },
+  linters = { cppcheck = { cmd = 'sh', args = {} }, staticcheck = { cmd = 'sh' }, ruff = { cmd = 'sh' }, shellcheck = { cmd = 'sh' } },
   try_lint = function(names, opts)
     calls[#calls + 1] = { buf = vim.api.nvim_get_current_buf(), names = names, cwd = opts.cwd }
   end,
@@ -64,6 +64,20 @@ fire 'BufWritePost'
 assert(vim.wait(500, function()
   return #calls == 3
 end))
+vim.bo[buf].filetype = 'sh'
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '#!/bin/bash', 'echo "$PATH"' })
+fire 'InsertLeave'
+fire 'BufReadPost'
+vim.wait(250, function()
+  return false
+end)
+assert(#calls == 3, 'ShellCheck must not lint stale disk contents for modified buffers')
+vim.bo[buf].modified = false
+fire 'BufWritePost'
+assert(vim.wait(500, function()
+  return #calls == 4
+end))
+assert(calls[4].names[1] == 'shellcheck', 'saved shell scripts should still be checked')
 vim.fn.delete(root, 'rf')
 print 'PASS debounced lint, unchanged buffers, scratch exclusion, Go package cwd and save-only checks'
 vim.cmd 'qa!'

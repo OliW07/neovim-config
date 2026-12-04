@@ -91,6 +91,8 @@ function M.setup()
   }
   vim.lsp.config('lua_ls', { settings = { Lua = { completion = { callSnippet = 'Replace' } } } })
   vim.lsp.config('yamlls', { settings = { yaml = { format = { enable = false } } } })
+  -- nvim-lint owns ShellCheck diagnostics; keep bashls for language features.
+  vim.lsp.config('bashls', { settings = { bashIde = { shellcheckPath = '' } } })
   local cargo_home = vim.env.CARGO_HOME or vim.fn.expand '~/.cargo'
   local rust_analyzer = vim.fn.exepath(vim.fs.joinpath(cargo_home, 'bin', 'rust-analyzer'))
   vim.lsp.config('rust_analyzer', {
